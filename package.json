@@ -1,0 +1,37 @@
+{
+  "name": "sias-desa-pekutatan",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Sistem Informasi Administrasi Surat Desa Pekutatan",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "templates:build": "node scripts/build-templates.mjs",
+    "templates:seed": "node --env-file=.env.local scripts/seed-templates.mjs",
+    "templates:verify": "node --env-file=.env.local scripts/verify-templates.mjs",
+    "samples:render": "node scripts/render-samples.mjs",
+    "seed": "node --env-file=.env.local scripts/seed-templates.mjs"
+  },
+  "dependencies": {
+    "@fontsource-variable/inter": "^5.3.0",
+    "@supabase/supabase-js": "^2.120.0",
+    "docx-preview": "^0.4.1",
+    "docxtemplater": "^3.71.1",
+    "gsap": "^3.15.1",
+    "lenis": "^1.3.30",
+    "lucide-react": "^0.468.0",
+    "motion": "^14.14.0",
+    "pizzip": "^3.2.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-router-dom": "^7.18.7",
+    "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-react": "^6.3.0",
+    "vite": "^8.4.1"
+  }
+}

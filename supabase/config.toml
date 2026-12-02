@@ -1,0 +1,76 @@
+# Konfigurasi Supabase CLI untuk SIAS Desa Pekutatan.
+# Rahasia (service role, token bootstrap, kunci konverter) TIDAK ditulis di sini.
+# Gunakan `supabase secrets set --env-file .env.local` untuk Edge Functions.
+
+project_id = "sias-desa-pekutatan"
+
+[api]
+enabled = true
+port = 54321
+schemas = ["public", "storage", "graphql_public"]
+extra_search_path = ["public", "extensions"]
+max_rows = 1000
+
+[db]
+port = 54322
+shadow_port = 54320
+major_version = 15
+
+[studio]
+enabled = true
+port = 54323
+
+[local_smtp]
+enabled = true
+port = 54324
+
+[storage]
+enabled = true
+file_size_limit = "20MiB"
+
+[auth]
+enabled = true
+site_url = "http://localhost:5173"
+additional_redirect_urls = ["http://localhost:5173/reset-password"]
+jwt_expiry = 3600
+enable_signup = false
+
+[auth.email]
+enable_signup = false
+double_confirm_changes = true
+enable_confirmations = false
+
+# Fungsi yang boleh dipanggil tanpa JWT (tetap dilindungi token/rahasia sendiri).
+[functions.bootstrap-perbekel]
+verify_jwt = false
+
+[functions.health]
+verify_jwt = false
+
+# Sisanya memerlukan JWT pengguna yang valid.
+[functions.manage-employee]
+verify_jwt = true
+
+[functions.create-letter]
+verify_jwt = true
+
+[functions.approve-letter]
+verify_jwt = true
+
+[functions.reject-letter]
+verify_jwt = true
+
+[functions.manage-template]
+verify_jwt = true
+
+[functions.manage-signature]
+verify_jwt = true
+
+[functions.update-settings]
+verify_jwt = true
+
+[functions.get-document-url]
+verify_jwt = true
+
+[functions.convert-document]
+verify_jwt = true
