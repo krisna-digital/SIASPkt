@@ -66,35 +66,41 @@ export function validateLetter(type, values) {
   return { success: false, errors, data: null }
 }
 
-export const employeeSchema = z.object({
+const employeeDetailsSchema = z.object({
   full_name: requiredText('Nama lengkap', 3, 120),
   position: requiredText('Jabatan', 2, 120),
   nip: optionalText(30),
   address: optionalText(300),
+})
+
+export const employeeSchema = employeeDetailsSchema.extend({
   email: z.string().trim().email('Email tidak valid.'),
   password: z.string().min(8, 'Password minimal 8 karakter.').optional().or(z.literal('')),
 })
 
-export const employeeUpdateSchema = employeeSchema.extend({
+export const employeeUpdateSchema = employeeDetailsSchema.extend({
   id: z.string().uuid(),
 })
 
 export function validateEmployee(values, { requirePassword = false } = {}) {
-  const result = employeeSchema.safeParse(values)
+  const schema = requirePassword ? employeeSchema : employeeDetailsSchema
+  const result = schema.safeParse(values)
+
   if (result.success) {
     if (requirePassword && (!result.data.password || result.data.password.length < 8)) {
       return { success: false, errors: { password: 'Password minimal 8 karakter.' } }
     }
     return { success: true, data: result.data, errors: {} }
   }
+
   const errors = {}
   for (const issue of result.error.issues) {
     const key = issue.path[0]
     if (key && !errors[key]) errors[key] = issue.message
   }
+
   return { success: false, errors, data: null }
 }
-
 export const settingsSchema = z.object({
   government: requiredText('Nama pemerintah', 3, 120),
   district: requiredText('Kecamatan', 3, 120),
