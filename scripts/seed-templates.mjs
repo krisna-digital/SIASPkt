@@ -92,22 +92,112 @@ async function ensureSettings() {
   console.log('✓ Pengaturan default siap (nilai yang sudah diubah tidak ditimpa).')
 }
 
-async function ensureBuckets() {
-  const { data, error } = await supabase.storage.listBuckets()
-  if (error) fail(`Gagal membaca daftar bucket: ${error.message}`)
 
-  const existing = new Map((data || []).map((bucket) => [bucket.name, bucket]))
-  for (const name of ['templates', 'signatures', 'letters']) {
-    const bucket = existing.get(name)
-    if (!bucket) {
-      fail(`Bucket "${name}" belum ada. Jalankan migrasi database terlebih dahulu.`)
-    }
-    if (bucket.public) {
-      fail(`Bucket "${name}" bersifat publik. Ubah menjadi privat demi keamanan.`)
+async function ensureBuckets() {
+  console.log('\nMemeriksa koneksi Supabase Storage...')
+  console.log(`Project URL: ${url}`)
+
+  let data
+  let error
+
+  try {
+    const response = await supabase.storage.listBuckets()
+    data = response.data
+    error = response.error
+  } catch (err) {
+    fail(
+      `Tidak dapat menghubungi Supabase Storage API: ${
+        err?.message || String(err)
+      }`
+    )
+  }
+
+  // Periksa error dari Storage API
+  if (error) {
+    fail(
+      `Gagal membaca daftar bucket Storage.\n` +
+      `Detail: ${error.message}\n` +
+      `Periksa SUPABASE_URL dan SUPABASE_SERVICE_ROLE_KEY di .env.local.`
+    )
+  }
+
+  // Pastikan respons API valid
+  if (!Array.isArray(data)) {
+    fail(
+      'Respons Supabase Storage tidak valid. ' +
+      'Daftar bucket tidak dikembalikan dalam format array.'
+    )
+  }
+
+  // Tampilkan daftar bucket untuk keperluan diagnostik
+  console.log('\nBucket yang terdeteksi:')
+  if (data.length === 0) {
+    console.log('  (Tidak ada bucket yang dikembalikan oleh Storage API)')
+  } else {
+    for (const bucket of data) {
+      console.log(
+        `  - ${bucket.name} | ID: ${bucket.id} | ` +
+        `Akses: ${bucket.public ? 'PUBLIC' : 'PRIVATE'}`
+      )
     }
   }
-  console.log('✓ Bucket privat templates, signatures, dan letters tersedia.')
+
+  // Gunakan ID sebagai identitas utama bucket
+  const existing = new Map(
+    data.map((bucket) => [bucket.id, bucket])
+  )
+
+  const requiredBuckets = [
+    'templates',
+    'signatures',
+    'letters',
+  ]
+
+  const missingBuckets = []
+  const publicBuckets = []
+
+  for (const name of requiredBuckets) {
+    const bucket = existing.get(name)
+
+    if (!bucket) {
+      missingBuckets.push(name)
+      continue
+    }
+
+    if (bucket.public === true) {
+      publicBuckets.push(name)
+    }
+  }
+
+  // Laporkan seluruh bucket yang tidak ditemukan sekaligus
+  if (missingBuckets.length > 0) {
+    fail(
+      `Bucket berikut tidak ditemukan melalui Storage API: ` +
+      `${missingBuckets.join(', ')}.\n\n` +
+      `Catatan: Pastikan SUPABASE_URL mengarah ke proyek ` +
+      `yang sama dengan database tempat bucket dibuat.\n` +
+      `Periksa juga apakah SUPABASE_SERVICE_ROLE_KEY merupakan ` +
+      `secret/service-role key yang benar.`
+    )
+  }
+
+  // Bucket wajib bersifat privat
+  if (publicBuckets.length > 0) {
+    fail(
+      `Bucket berikut terdeteksi sebagai PUBLIC: ` +
+      `${publicBuckets.join(', ')}.\n` +
+      `Seluruh bucket SIAS wajib menggunakan akses PRIVATE.`
+    )
+  }
+
+  console.log(
+    '\n✓ Ketiga bucket privat berhasil diverifikasi melalui Storage API.'
+  )
+  console.log('✓ templates')
+  console.log('✓ signatures')
+  console.log('✓ letters\n')
 }
+
 
 async function seedTemplate(code) {
   const type = LETTER_TYPES.find((item) => item.code === code)
