@@ -23,11 +23,16 @@ export function Modal({
   bodyClassName,
 }) {
   const panelRef = useRef(null)
+  const onCloseRef = useRef(onClose)
+
+  useEffect(() => {
+    onCloseRef.current = onClose
+  }, [onClose])
 
   useEffect(() => {
     if (!open) return undefined
     const onKeyDown = (event) => {
-      if (event.key === 'Escape') onClose?.()
+      if (event.key === 'Escape') onCloseRef.current?.()
     }
     document.addEventListener('keydown', onKeyDown)
     const previous = document.body.style.overflow
@@ -43,7 +48,7 @@ export function Modal({
       document.body.style.overflow = previous
       window.clearTimeout(timer)
     }
-  }, [open, onClose])
+  }, [open])
 
   if (typeof document === 'undefined') return null
 
