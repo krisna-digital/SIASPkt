@@ -181,12 +181,30 @@ export function CreateLetterPage({ type }) {
         })
         toast.success('PDF surat diunduh. Cetak langsung tidak dihitung sebagai persetujuan.')
       } catch {
-        await downloadLetterFile({
-          versionId: created.versionId,
-          kind: 'docx',
-          filename: `${baseName}.docx`,
-        })
-        toast.warning('PDF belum tersedia; berkas DOCX diunduh. Cetak langsung tidak dihitung sebagai persetujuan.')
+        try {
+          const previewElement = document.querySelector('.docx-host')
+          if (!previewElement) throw new Error('Pratinjau dokumen belum siap.')
+          const { default: html2pdf } = await import('html2pdf.js')
+          await html2pdf()
+            .set({
+              margin: 8,
+              filename: `${baseName}.pdf`,
+              image: { type: 'jpeg', quality: 0.98 },
+              html2canvas: { scale: 2, useCORS: true, backgroundColor: '#ffffff' },
+              jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' },
+              pagebreak: { mode: ['css', 'legacy'] },
+            })
+            .from(previewElement)
+            .save()
+          toast.success('PDF berhasil diekspor. Cetak langsung tidak dihitung sebagai persetujuan.')
+        } catch {
+          await downloadLetterFile({
+            versionId: created.versionId,
+            kind: 'docx',
+            filename: `${baseName}.docx`,
+          })
+          toast.warning('PDF belum tersedia; berkas DOCX diunduh. Cetak langsung tidak dihitung sebagai persetujuan.')
+        }
       }
       navigate(`/staff/surat/${created.letterId}`)
     } catch (error) {

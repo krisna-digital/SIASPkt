@@ -168,14 +168,23 @@ export function LetterDetailPage() {
     } catch (failure) {
       if (kind === 'pdf') {
         try {
-          await downloadLetterFile({
-            versionId: activeVersion.id,
-            kind: 'docx',
-            filename: filename.replace(/\.pdf$/, '.docx'),
-          })
-          toast.warning('PDF belum tersedia. Berkas DOCX diunduh sebagai gantinya.')
+          const previewElement = document.querySelector('.docx-host')
+          if (!previewElement) throw new Error('Pratinjau dokumen belum siap.')
+          const { default: html2pdf } = await import('html2pdf.js')
+          await html2pdf()
+            .set({
+              margin: 8,
+              filename,
+              image: { type: 'jpeg', quality: 0.98 },
+              html2canvas: { scale: 2, useCORS: true, backgroundColor: '#ffffff' },
+              jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' },
+              pagebreak: { mode: ['css', 'legacy'] },
+            })
+            .from(previewElement)
+            .save()
+          toast.success('PDF berhasil diekspor dari pratinjau dokumen.')
         } catch (fallbackFailure) {
-          toast.error(fallbackFailure?.message || 'Gagal mengunduh dokumen.')
+          toast.error(fallbackFailure?.message || 'Gagal mengekspor PDF.')
         }
       } else {
         toast.error(failure?.message || 'Gagal mengunduh dokumen.')
